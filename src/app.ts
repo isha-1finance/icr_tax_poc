@@ -957,18 +957,19 @@ async function getDailyPrice(symbol: string, date: string) {
   // const start = new Date(`${date}T00:00:00Z`).getTime();
   // const end = new Date(`${date}T23:59:59Z`).getTime();
 
-  const start = new Date("2018-09-04 00:05:00").getTime();
-  const end = new Date("2018-09-04 23:55:00").getTime();
+  const start = new Date("2018-04-09 20:07:21").getTime();
 
-  const { data } = await axios.get("https://api.binance.com/api/v3/klines", {
+  const { data } = await axios.get("  ", {
     params: {
-      symbol,
-      interval: "5m",
+      symbol: "BTCUSDT",
+      interval: "1m",
       startTime: start,
-      endTime: end,
+      // endTime: end,
       limit: 1,
     },
   });
+
+  //XRPBTC (buy-sell);
 
   if (!data.length) return null;
 
@@ -990,7 +991,7 @@ async function getDailyPrice(symbol: string, date: string) {
     openTime,
   };
 }
-// await getDailyPrice("BTCUSDT", "2024-01-01");
+await getDailyPrice("BTCUSDT", "2024-01-01");
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

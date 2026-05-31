@@ -139,7 +139,7 @@ export async function generateTaxPdf(
     console.log(r.symbol, "remainingQty");
     doc.text(r.symbol, col2.symbol, y);
     //@ts-ignore
-    doc.text(r.remainingQty.toFixed(6), col2.qty, y);
+    doc.text(r.remainingQty.toFixed(10), col2.qty, y);
     y += rowHeight;
     // }
   }

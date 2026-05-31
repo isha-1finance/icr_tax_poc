@@ -32,6 +32,7 @@ export function saveUnifiedCSV(unified: UnifiedTrade[]): {
   filePath: string;
   fileName: string;
 } {
+
   if (unified.length === 0) {
     throw new Error("No unified data to write");
   }

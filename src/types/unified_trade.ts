@@ -48,13 +48,14 @@ export const INCOMING_OPERATIONS = new Set<string>([
 
 export const OUTGOING_OPERATIONS = new Set<string>([
   "Sell",
-  "Fee",
   "Withdraw",
-  "Asset - Transfer",
-  "Launchpool Subscription/Redemption",
-  "Transfer Between Main And Mining Account",
-  "Transaction Spend",
-  "Transaction Fee",
-  "Transaction Sold",
-  "Simple Earn Locked Subscription",
+  // "Fee",
+  // (skip all the below)
+  // "Asset - Transfer",
+  // "Launchpool Subscription/Redemption",
+  // "Transfer Between Main And Mining Account",
+  // "Transaction Spend",
+  // "Transaction Fee",
+  // "Transaction Sold",
+  // "Simple Earn Locked Subscription",
 ]);

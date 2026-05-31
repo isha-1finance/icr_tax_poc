@@ -51,7 +51,7 @@ export async function detectOrigins() {
   // 2️⃣ CHECK ORIGIN FOR EACH ASSET
   // -------------------------------
   for (const { asset, free } of balances) {
-    console.log({ asset });
+    //   console.log({ asset });
     // Skip stablecoins; they can come from anywhere
     // if (asset === "USDT" || asset === "USDC" || asset === "BUSD") {
     //   results.push({
@@ -71,6 +71,7 @@ export async function detectOrigins() {
     // 2.1 — Check SPOT TRADE HISTORY
     // -------------------------------
     for (const quote of QUOTES) {
+      console.log(quote);
       const symbol = quote;
 
       const trades = await signedGet(

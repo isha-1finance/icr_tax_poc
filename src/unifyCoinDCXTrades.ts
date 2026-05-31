@@ -201,10 +201,6 @@ console.log(side); // BUY
 
 async function getBuyingPrice(date: Date, symbol: string) {
   const slug = await getSlugName(symbol);
-
-  console.log("###", slug);
-  console.log(date, "***********************");
-
   const query_table = `SELECT EXISTS (
       SELECT 1
       FROM information_schema.tables
@@ -230,8 +226,7 @@ async function getBuyingPrice(date: Date, symbol: string) {
   `;
 
     const { rows } = await pool.query(query);
-    console.log(rows, "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$");
-
+    console.log(rows[0]?.price);
     return rows[0]?.price;
   } else {
     return "No Data Available.";
@@ -244,14 +239,11 @@ export interface CryptoMaster {
 }
 
 export async function getSlugName(symbol: string): Promise<string | undefined> {
-  console.log(symbol);
   const query = `
     SELECT slug, symbol
     FROM public._crypto_master WHERE symbol='${symbol}'
     AND is_active=true AND live_crypto=true
   `;
-
-  console.log(query);
 
   const { rows } = await pool.query<CryptoMaster>(query);
 
@@ -308,6 +300,20 @@ export async function getSlugName(symbol: string): Promise<string | undefined> {
 //   return unified;
 // }
 
+function excelDateToJSDate(excelValue: number): Date {
+  return new Date(Math.round((excelValue - 25569) * 86400 * 1000));
+}
+
+function excelDateToDateOnly(excelValue: number): Date {
+  const ms = Math.round((excelValue - 25569) * 86400 * 1000);
+  const d = new Date(ms);
+
+  // strip time, keep date (UTC-safe)
+  return new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
+  );
+}
+
 export async function unifiedBinanceTrades(
   fileBuffer: Buffer
 ): Promise<binanceUnifiedTrade[]> {
@@ -326,29 +332,73 @@ export async function unifiedBinanceTrades(
 
   const rows = XLSX.utils.sheet_to_json<any>(sheet, {
     defval: null, // IMPORTANT: prevents missing keys
-    raw: false,
+    raw: true,
+    dateNF: "yyyy-mm-dd hh:mm:ss",
   });
 
   const unified: binanceUnifiedTrade[] = [];
+  const feeMap = new Map<string, number>();
+
+  let key;
+  for (const r of rows) {
+    console.log(r);
+
+    // break;
+    if (r["Operation"] === "Fee") {
+      const dt = excelDateToJSDate(r["UTC_Time"]);
+
+      // console.log(parseDateTime(dt));
+
+      // 4/18/2018 7:33:23
+
+      const key = `${dt.toISOString()}_${r["Coin"]}`;
+
+      const feeQty = Math.abs(Number(r["Change"]));
+      feeMap.set(key, (feeMap.get(key) ?? 0) + feeQty);
+    }
+  }
+
+  console.log(feeMap, "feeMap");
 
   for (const r of rows) {
+    // Skip fee rows completely
+    if (r["Operation"] === "Fee") continue;
+
     const side = classifyOperation(r["Operation"]);
 
     // --- DATE NORMALIZATION ---
-    const createdAt = r["UTC_Time"];
+    const d = new Date(excelDateToJSDate(r["UTC_Time"]));
+    console.log(d);
+    //@ts-ignore
+    const createdAt = d.toISOString().slice(0, 10);
+    key = excelDateToJSDate(r["UTC_Time"]).toISOString() + "_" + r["Coin"];
+
+    const coin = String(r["Coin"] ?? "");
 
     // --- PRICE ---
+    //@ts-ignore
     const price = await getBuyingPrice(createdAt, r["Coin"]);
 
     // --- QUANTITY ---
     const changeRaw = Number(r["Change"]);
-    const quantity = Math.abs(changeRaw);
+    let quantity = Math.abs(changeRaw);
+
+    if (side === "BUY" && feeMap.has(key)) {
+      console.log("negating from buy...");
+      // const key = `${createdAt}_${coin}`;
+      const fee = feeMap.get(key) ?? 0;
+      console.log(fee);
+      quantity = quantity - fee;
+    }
+
+    if (quantity <= 0) continue;
 
     // --- TOTAL AMOUNT ---
     const totalAmount = quantity * price;
 
     // --- PUSH WITH FULL, FIXED SHAPE ---
     unified.push({
+      //@ts-ignore
       "Created At": createdAt,
       Currency: String(r["Coin"] ?? ""),
       Side: side,
